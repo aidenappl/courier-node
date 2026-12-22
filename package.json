@@ -1,0 +1,57 @@
+{
+  "name": "@appleby/courier",
+  "version": "0.1.0",
+  "description": "Node/TypeScript client for Courier, appleby.cloud's transactional email API: send, sendMany, validate, retries and webhook verification",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aidenappl/courier-node.git"
+  },
+  "homepage": "https://github.com/aidenappl/courier-node#readme",
+  "keywords": ["courier", "email", "transactional", "appleby"],
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/cjs/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && tsc -p tsconfig.cjs.json && node scripts/cjs-package.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:contract": "vitest run test/contract.test.ts",
+    "spec": "curl -fsS ${COURIER_SPEC_URL:-https://courier.appleby.cloud/v1/openapi.json} -o test/openapi.json",
+    "check": "npm run typecheck && npm run lint && npm test && npm run build && node scripts/smoke.mjs",
+    "prepublishOnly": "npm run check"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.5",
+    "eslint": "10.17.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.76.0",
+    "vitest": "5.1.2"
+  }
+}
