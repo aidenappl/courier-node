@@ -4,7 +4,7 @@
 
 `@appleby/courier`, the official Node/TypeScript client for Courier (appleby.cloud's
 transactional email service, `courier.appleby.cloud`). It wraps the public, key-authenticated
-`/v1` API: `send`, `sendMany`, `validate`, `app`, `message`, with idempotent retries, one error
+`/v1` API: `send`, `sendMany`, `validate`, `resubscribe`, `app`, `message`, with idempotent retries, one error
 type, and webhook verification for both webhook formats.
 
 It owns the client only. It does not wrap the dashboard's `/admin/v1` API, templates,

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { CourierError, errorFrom } from "./errors.js";
-import type { App, Message, MessageRecord, Personalization, SendRequest, SendResult, Validation } from "./types.js";
+import type { App, Message, MessageRecord, Personalization, Resubscribed, SendRequest, SendResult, Validation } from "./types.js";
 import { VERSION } from "./version.js";
 
 /** Courier's public origin. */
@@ -110,6 +110,17 @@ export class Courier {
   async validate(email: string, opts: CallOptions & { group?: string } = {}): Promise<Validation> {
     const body = JSON.stringify(opts.group ? { email, group: opts.group } : { email });
     return (await this.#call({ method: "POST", path: "/v1/validate", body, signal: opts.signal })) as Validation;
+  }
+
+  /**
+   * Lifts the app's unsubscribe for an address when the person opts in again (a confirmed
+   * newsletter sign-up, a notification setting turned back on): in `group`, or the app-wide
+   * unsubscribe without one. Bounces, complaints and manual blocks are never lifted;
+   * `suppressed` says whether the address is still blocked for the group and why.
+   */
+  async resubscribe(email: string, opts: CallOptions & { group?: string } = {}): Promise<Resubscribed> {
+    const body = JSON.stringify(opts.group ? { email, group: opts.group } : { email });
+    return (await this.#call({ method: "POST", path: "/v1/suppressions/resubscribe", body, signal: opts.signal })) as Resubscribed;
   }
 
   /** The app the key acts on: a cheap way to check a key. */
