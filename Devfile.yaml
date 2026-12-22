@@ -1,0 +1,37 @@
+commands:
+    - name: run
+      description: Run the tests in watch mode
+      run: npx vitest
+      syncAfter: false
+    - name: build
+      description: Build ESM, CJS and types into dist/
+      run: npm run build
+      syncAfter: false
+    - name: test
+      description: Run the tests (vitest; the contract test skips without COURIER_TEST_*)
+      run: npm test
+      syncAfter: false
+    - name: contract
+      description: Run the contract test against a running courier-api (needs COURIER_TEST_URL, _KEY, _FROM)
+      run: npm run test:contract
+      syncAfter: false
+    - name: spec
+      description: Refresh test/openapi.json from Courier (COURIER_SPEC_URL to use a dev API)
+      run: npm run spec
+      syncAfter: false
+    - name: fmt
+      description: Fix lint findings that eslint can fix
+      run: npx eslint . --fix
+      syncAfter: false
+    - name: vet
+      description: Typecheck and lint
+      run: npm run typecheck && npm run lint
+      syncAfter: false
+    - name: check
+      description: Everything CI runs (typecheck, lint, test, build, ESM/CJS smoke)
+      run: npm run check
+      syncAfter: false
+    - name: tidy
+      description: Install dependencies
+      run: npm install
+      syncAfter: false
