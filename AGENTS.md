@@ -1,0 +1,146 @@
+# AGENTS.md — courier-node
+
+## 1. What this repo is
+
+`@appleby/courier`, the official Node/TypeScript client for Courier (appleby.cloud's
+transactional email service, `courier.appleby.cloud`). It wraps the public, key-authenticated
+`/v1` API: `send`, `sendMany`, `validate`, `app`, `message`, with idempotent retries, one error
+type, and webhook verification for both webhook formats.
+
+It owns the client only. It does not wrap the dashboard's `/admin/v1` API, templates,
+suppressions or webhooks management (yet), and it never publishes itself.
+
+## 2. Stack & dependencies
+
+- TypeScript 5.9 (`strict`, `noUncheckedIndexedAccess`), built twice by `tsc`: ESM to
+  `dist/esm`, CommonJS to `dist/cjs` (marked by `scripts/cjs-package.mjs`). `exports` maps
+  `import`/`require` with their own `.d.ts`.
+- Runtime: Node 18+. **Zero runtime dependencies**: global `fetch`/`Response`/`AbortController`,
+  `node:crypto`. eslint enforces it (`no-restricted-imports` in `src/`).
+- Dev: vitest 5, eslint 10 + typescript-eslint, @types/node.
+
+## 3. Project structure
+
+```text
+src/index.ts      the public surface (everything exported from here)
+src/client.ts     Courier class, options, retries, backoff, Retry-After, key redaction
+src/errors.ts     CourierError, errorFrom (envelope parsing), isSuppressed/… helpers
+src/webhooks.ts   verifyWebhook(Signature), verifySendGridWebhook, verifySendGridSignature
+src/types.ts      request/response types, one per OpenAPI schema
+src/version.ts    VERSION (User-Agent); a test keeps it equal to package.json
+test/client.test.ts    mocked fetch: requests, retries, idempotency, errors, timeouts, aborts
+test/webhooks.test.ts  both signature schemes, tolerance, tampering
+test/spec.test.ts      types vs test/openapi.json (fields, required, enums)
+test/contract.test.ts  against a running courier-api; skipped without COURIER_TEST_*
+test/openapi.json      courier-api's /v1/openapi.json (from courier-api 2fba59e)
+scripts/cjs-package.mjs  writes dist/cjs/package.json {"type":"commonjs"}
+scripts/smoke.mjs        imports and requires the built package by name
+.github/workflows/ci.yml typecheck, lint, test, build, smoke (Node 24) + runtime smoke on Node 18
+```
+
+## 4. Running, building & testing
+
+```sh
+npm install
+npm run check          # typecheck, lint, test, build, smoke: what CI runs
+npm test               # unit + spec tests (contract test skips)
+npm run spec           # refresh test/openapi.json (COURIER_SPEC_URL=http://localhost:8110/v1/openapi.json for a dev API)
+```
+
+### Contract tests
+
+`test/contract.test.ts` runs the client against a real courier-api. **Not in CI**: courier-api
+is private and this repo is public. Run them by hand before a release or after an API change:
+
+1. In courier-api: `dev up`, then run the API (`dev run` on 8110, or your own port and DB).
+2. With the dev admin token (`Authorization: Bearer dev-only-admin-token-…`):
+   `POST /admin/v1/orgs {"slug","name"}`, `POST /admin/v1/apps {"org","slug","name","mode":"shadow"}`
+   (shadow: nothing is delivered and the domain needn't be verified),
+   `POST /admin/v1/domains {"org","name"}`, `PUT /admin/v1/domains/{domain}/apps/{app}`,
+   `POST /admin/v1/apps/{app}/keys {"name":"contract"}` and optionally `{"name":"capture","test":true}`.
+   The key is the answer's `secret`.
+3. Run:
+
+   ```sh
+   COURIER_TEST_URL=http://localhost:8110 COURIER_TEST_KEY=crr_live_… \
+   COURIER_TEST_FROM=hello@<domain> COURIER_TEST_CAPTURE_KEY=crr_test_… npm run test:contract
+   ```
+
+They cover the app, a bad key, validate, send and fetch, the tracking override, a test key
+capturing, idempotent replay, sendMany, and the all-suppressed 422 (each run adds one
+suppression for a random `@example.com` address). Never point them at production.
+
+## 5. How code is written here
+
+- **Types follow the spec.** Each type in `types.ts` names its schema. Spec-required fields
+  are required; nullable fields are `?: T | null`. `test/spec.test.ts` lists each type's fields
+  and required fields; the compiler checks the lists are exactly the type's keys, the test that
+  they are exactly the spec's. When the API changes: `npm run spec`, then fix types and lists.
+- **Field names are the wire names** (`batch_id`, `send_at`): no camelCase mapping layer, so
+  the types read like the API docs. Options and error properties are camelCase.
+- **Read the courier-api handler, never infer from a struct**, when adding a call.
+- **Retries:** 429 (except `daily_limit`), 5xx, network errors and per-attempt timeouts, at most
+  `maxRetries`, with the same body and `Idempotency-Key`. A caller's `AbortSignal` ends the call.
+- **One error type.** Everything thrown by a call is a `CourierError`; add `is*` helpers rather
+  than subclasses. Webhook failures are `WebhookVerificationError` with a `code`.
+- **The key never prints:** `toString`, `toJSON` and `util.inspect` redact it.
+- Functions stay under complexity 15 (eslint).
+
+## 6. Domain & architecture
+
+- `POST /v1/send` takes `to` (Addresses: string, recipient, or a list) or `personalizations`;
+  the answer lists each recipient's outcome (`queued`, `suppressed`, `shadowed`, `captured`,
+  `rejected`). When every recipient is suppressed the API answers 422 `suppressed` with
+  `suppressed[]` and `batch_id`. `Idempotency-Key` replays the first answer for 24 hours.
+- Errors are `{"error": {"code","message","doc", …}}` with `X-Request-Id`.
+- Webhooks (courier-api `services/webhooks.go`): every delivery has
+  `Courier-Signature: t=<unix>,v1=<hex HMAC-SHA256(secret, "<t>.<body>")>`. `courier` format
+  posts `{id,type,created_at,message?,data}`; `sendgrid` format posts SendGrid's one-event array
+  (metadata merged as top-level keys) and also signs it SendGrid's way:
+  `X-Twilio-Email-Event-Webhook-Signature` = base64 ASN.1 ECDSA P-256 over SHA-256 of
+  timestamp + body, with `X-Twilio-Email-Event-Webhook-Timestamp`; the webhook's `public_key`
+  is base64 DER SPKI. Both checks refuse timestamps more than 300 s from now.
+
+## 7. Ecosystem & related repos
+
+- **courier-api** (private): the API. `openapi/openapi.json` is the source of the types.
+- **courier-go**: the Go client; keep the two in step (surface, retry rules, webhook scheme).
+- **courier-web**: the dashboard, where keys and webhook secrets are created.
+
+## 8. Operations
+
+No deployment. CI (`.github/workflows/ci.yml`, GitHub-hosted, actions pinned to SHAs) runs on
+pull requests and pushes to `main`. **Publishing is manual and ask-first.**
+
+### Release
+
+1. Bump `version` in `package.json` and `src/version.ts` (a test keeps them equal); run `npm run check`.
+2. From a clean, current `main`: `npm publish --access public` (needs the npm account's passkey
+   2FA and ownership of the `@appleby` scope). `prepublishOnly` runs `npm run check` first.
+3. Tag `vX.Y.Z` and write release notes: what changed, and the courier-api commit `test/openapi.json` came from.
+
+## 9. Rules & guardrails
+
+- No runtime dependencies. No workflow that publishes, tags or deploys.
+- Never commit a real key or webhook secret, even in tests.
+- Never run the contract tests against production.
+- Don't hand-edit `test/openapi.json`; refresh it with `npm run spec`.
+
+### Nexus
+
+Namespace `appleby` (`.nexus.toml`), tag `repo:courier-node`. Check Nexus before starting, and
+record pain points and follow-ups there.
+
+## 10. Verification
+
+```sh
+npm run check
+```
+
+Typecheck, lint, tests, build and the ESM/CJS smoke must pass. After an API change, also run the
+contract tests (section 4).
+
+## 11. Keeping this file updated
+
+Any change to structure, stack, commands, conventions, the public surface or the API contract
+updates this file (and README.md where setup or usage changed) in the same change.
