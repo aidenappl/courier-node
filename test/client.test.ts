@@ -223,6 +223,23 @@ describe("other calls", () => {
     expect(calls[0]!.headers["Idempotency-Key"]).toBeUndefined();
   });
 
+  it("resubscribe posts the email and group, no idempotency key", async () => {
+    const r = { email: "a@example.org", group: "newsletter", removed: 1, suppressed: null };
+    const { c, calls } = client({ status: 200, body: r });
+    await expect(c.resubscribe("a@example.org", { group: "newsletter" })).resolves.toEqual(r);
+    expect(calls[0]!.url).toBe("http://courier.test/v1/suppressions/resubscribe");
+    expect(calls[0]!.init.method).toBe("POST");
+    expect(calls[0]!.body).toEqual({ email: "a@example.org", group: "newsletter" });
+    expect(calls[0]!.headers["Idempotency-Key"]).toBeUndefined();
+  });
+
+  it("resubscribe without a group lifts the app-wide unsubscribe", async () => {
+    const { c, calls } = client({ status: 200, body: { email: "b@example.org", group: "", removed: 0, suppressed: "bounce" } });
+    const r = await c.resubscribe("b@example.org");
+    expect(r.suppressed).toBe("bounce");
+    expect(calls[0]!.body).toEqual({ email: "b@example.org" });
+  });
+
   it("message escapes the id", async () => {
     const { c, calls } = client({ status: 200, body: { id: "a/b" } });
     await c.message("a/b");

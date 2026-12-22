@@ -33,6 +33,7 @@ try {
 - **`send(message, { idempotencyKey?, signal? })`**: one message per recipient. `to` is an address (`"sam@example.com"` or `"Sam <sam@example.com>"`), a `{ email, name, data, … }` recipient, or a list of either. Templates: `template: "welcome"` (and `version`) instead of `html`/`text`.
 - **`sendMany(message, personalizations)`**: one message per personalization, each with its own recipients, data, subject, headers and metadata. 1 to 1000 recipients in all.
 - **`validate(email, { group? })`**: syntax, a likely typo, disposable domains, MX and the app's suppressions, without sending.
+- **`resubscribe(email, { group? })`**: lifts the app's unsubscribe when the person opts in again (in `group`, or app-wide without one). Never lifts bounces, complaints or manual blocks; `suppressed` says if the address is still blocked and why.
 - **`app()`** checks the key; **`message(id)`** fetches one message with its events and body.
 
 ### Options
@@ -114,7 +115,7 @@ npm run check
 ```text
 src/
   index.ts      public exports
-  client.ts     Courier: send, sendMany, validate, app, message; retries
+  client.ts     Courier: send, sendMany, validate, resubscribe, app, message; retries
   errors.ts     CourierError and the is* helpers
   webhooks.ts   verifyWebhook and the SendGrid-format verifiers
   types.ts      request/response types (mirror the OpenAPI spec)

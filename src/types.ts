@@ -108,6 +108,16 @@ export interface Validation {
 
 export type SuppressionReason = "bounce" | "complaint" | "unsubscribe" | "manual" | "import";
 
+/** The answer to `resubscribe`. */
+export interface Resubscribed {
+  email: string;
+  group: string;
+  /** Unsubscribe rows removed (0 or 1). */
+  removed: number;
+  /** Why the address is still suppressed for the group, or null when it can be sent to. */
+  suppressed: SuppressionReason | null;
+}
+
 /** A suppressed recipient (spec: SuppressedAddress). */
 export interface SuppressedAddress {
   email: string;
