@@ -1,8 +1,8 @@
 # courier-node
 
-`@appleby/courier`, the Node/TypeScript client for Courier, appleby.cloud's transactional email API.
+`@aidenappleby/courier`, the Node/TypeScript client for Courier, appleby.cloud's transactional email API.
 
-> **appleby.cloud platform** · Node SDK · `@appleby/courier` on npm (unpublished, 0.1.0)
+> **appleby.cloud platform** · Node SDK · `@aidenappleby/courier` on npm (unpublished, 0.1.0)
 
 ---
 
@@ -11,7 +11,7 @@
 Send mail through [Courier](https://courier.appleby.cloud) with one app's server key (`crr_live_…`, or `crr_test_…` to capture instead of deliver):
 
 ```ts
-import { Courier, isSuppressed } from "@appleby/courier";
+import { Courier, isSuppressed } from "@aidenappleby/courier";
 
 const courier = new Courier(); // reads COURIER_KEY
 
@@ -59,7 +59,7 @@ Courier signs every delivery with `Courier-Signature: t=<unix>,v1=<hex>`, an HMA
 
 ```ts
 import express from "express";
-import { verifyWebhook, WebhookVerificationError } from "@appleby/courier";
+import { verifyWebhook, WebhookVerificationError } from "@aidenappleby/courier";
 
 app.post("/courier/events", express.raw({ type: "application/json" }), (req, res) => {
   try {
@@ -126,7 +126,7 @@ scripts/        cjs-package.mjs (marks dist/cjs CommonJS), smoke.mjs (loads the 
 
 ## Deployment
 
-Published to npm as `@appleby/courier` by a person, never by CI: see AGENTS.md *Operations*.
+Published to npm as `@aidenappleby/courier` by a person, never by CI: see AGENTS.md *Operations*.
 
 ## Contributing & further reading
 

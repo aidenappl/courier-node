@@ -14,7 +14,7 @@ export default tseslint.config(
     files: ["src/**/*.ts"],
     rules: {
       // Zero runtime dependencies: only node: built-ins.
-      "no-restricted-imports": ["error", { patterns: [{ regex: "^(?!node:|\\.)", message: "@appleby/courier has no runtime dependencies" }] }],
+      "no-restricted-imports": ["error", { patterns: [{ regex: "^(?!node:|\\.)", message: "@aidenappleby/courier has no runtime dependencies" }] }],
       complexity: ["error", 15],
     },
   },
