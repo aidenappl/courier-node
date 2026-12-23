@@ -36,6 +36,19 @@ try {
 - **`resubscribe(email, { group? })`**: lifts the app's unsubscribe when the person opts in again (in `group`, or app-wide without one). Never lifts bounces, complaints or manual blocks; `suppressed` says if the address is still blocked and why.
 - **`app()`** checks the key; **`message(id)`** fetches one message with its events and body.
 
+### Templates
+
+`template` names a template of the key's app **or of its organization**. Courier looks for the app's own template first (by slug, id or alias such as a SendGrid `d-…` id), then the organization's. `"org:<slug>"` names the organization's explicitly, past an app template of the same slug:
+
+```ts
+await courier.send({ to: "sam@example.com", template: "welcome", data: { name: "Sam" } });       // the app's own "welcome", else the org's
+await courier.send({ to: "sam@example.com", template: "org:welcome", data: { name: "Sam" } });   // always the org's
+```
+
+App first means that adding an organization template never changes what an app with its own template of that name sends. The message records the template id and version actually sent (`message(id)`), and an organization template's unsubscribe group is looked up in the sending app.
+
+This client doesn't wrap the template endpoints (`/v1/templates…`). Called directly, they return each template's `scope` (`app` or `org`), `overridden` (an org template hidden by the app's own of the same slug), `test_data`, and `app_id: null` for an org template. Nothing in this client reads those fields, so current versions work unchanged.
+
 ### Options
 
 ```ts

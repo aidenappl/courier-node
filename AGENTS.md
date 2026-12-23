@@ -10,6 +10,10 @@ type, and webhook verification for both webhook formats.
 It owns the client only. It does not wrap the dashboard's `/admin/v1` API, templates,
 suppressions or webhooks management (yet). Releases publish from CI on a version tag only.
 
+`message.template` is passed through as is: the API resolves it (the app's own template,
+then its organization's; `org:<slug>` for the organization's explicitly; courier-api
+AGENTS.md *Org templates*). The client needs no change for organization templates.
+
 ## 2. Stack & dependencies
 
 - TypeScript 5.9 (`strict`, `noUncheckedIndexedAccess`), built twice by `tsc`: ESM to
