@@ -8,7 +8,7 @@ transactional email service, `courier.appleby.cloud`). It wraps the public, key-
 type, and webhook verification for both webhook formats.
 
 It owns the client only. It does not wrap the dashboard's `/admin/v1` API, templates,
-suppressions or webhooks management (yet), and it never publishes itself.
+suppressions or webhooks management (yet). Releases publish from CI on a version tag only.
 
 ## 2. Stack & dependencies
 
@@ -36,6 +36,7 @@ test/openapi.json      courier-api's /v1/openapi.json (from courier-api 2fba59e)
 scripts/cjs-package.mjs  writes dist/cjs/package.json {"type":"commonjs"}
 scripts/smoke.mjs        imports and requires the built package by name
 .github/workflows/ci.yml typecheck, lint, test, build, smoke (Node 24) + runtime smoke on Node 18
+.github/workflows/release.yml  publishes to npm on a v* tag (trusted publishing, no token)
 ```
 
 ## 4. Running, building & testing
@@ -110,18 +111,31 @@ suppression for a random `@example.com` address). Never point them at production
 ## 8. Operations
 
 No deployment. CI (`.github/workflows/ci.yml`, GitHub-hosted, actions pinned to SHAs) runs on
-pull requests and pushes to `main`. **Publishing is manual and ask-first.**
+pull requests and pushes to `main`. `.github/workflows/release.yml` publishes to npm when a
+`v*` tag is pushed, with npm trusted publishing (OIDC: `id-token: write`, npm >= 11.5.1, no
+token, provenance automatic). It fails unless the tag equals `v` + `package.json` `version`,
+then runs `npm ci`, `npm run check` and the publish (`--access public`). **Pushing a release
+tag is the user's call**: it is publishing.
 
-### Release
+### Releasing
 
-1. Bump `version` in `package.json` and `src/version.ts` (a test keeps them equal); run `npm run check`.
-2. From a clean, current `main`: `npm publish --access public` (needs the npm account's passkey
-   2FA and ownership of the `@appleby` scope). `prepublishOnly` runs `npm run check` first.
-3. Tag `vX.Y.Z` and write release notes: what changed, and the courier-api commit `test/openapi.json` came from.
+1. In a PR: bump `version` in `package.json` and `src/version.ts` (a test keeps them equal),
+   run `npm run check`, merge.
+2. From the merged `main`: `git tag vX.Y.Z && git push origin vX.Y.Z`. The Release workflow
+   publishes; check its run and `npm view @aidenappleby/courier version`.
+3. Write release notes on the tag: what changed, and the courier-api commit `test/openapi.json`
+   came from.
+
+One-time setup (the user, on npmjs.com): package `@aidenappleby/courier` → Settings →
+Trusted publishing → GitHub Actions: organization or user `aidenappl`, repository
+`courier-node`, workflow filename `release.yml`, environment empty. Afterwards, publishing
+access can be set to "Require two-factor authentication and disallow tokens". Until the trusted
+publisher exists the workflow's publish step fails; nothing else is affected.
 
 ## 9. Rules & guardrails
 
-- No runtime dependencies. No workflow that publishes, tags or deploys.
+- No runtime dependencies. Only `release.yml` publishes, and only from a pushed `v*` tag; no
+  workflow tags, deploys or uses an npm token.
 - Never commit a real key or webhook secret, even in tests.
 - Never run the contract tests against production.
 - Don't hand-edit `test/openapi.json`; refresh it with `npm run spec`.
