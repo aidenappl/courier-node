@@ -1,9 +1,11 @@
 name: Release
 
-# Publishes @aidenappleby/courier to npm when a `vX.Y.Z` tag is pushed, with
-# npm trusted publishing (OIDC): no NPM_TOKEN, provenance is automatic. The
-# package's trusted publisher on npmjs.com must name aidenappl/courier-node and
-# this file (release.yml). The tag must equal package.json's version.
+# Stages @aidenappleby/courier on npm when a `vX.Y.Z` tag is pushed, with npm
+# trusted publishing (OIDC): no NPM_TOKEN, provenance is automatic. The
+# package's trusted publisher on npmjs.com names aidenappl/courier-node and this
+# file (release.yml) and allows only `npm stage publish`, so a release goes live
+# when a maintainer approves it with 2FA (npmjs.com → Staged Packages, or
+# `npm stage approve`). The tag must equal package.json's version.
 on:
   push:
     tags: ["v*"]
@@ -35,11 +37,11 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
 
-      - name: Make sure npm supports trusted publishing (>= 11.5.1)
+      - name: Make sure npm supports staged publishing over OIDC (>= 11.15.0)
         run: |
           v="$(npm --version)"
-          if ! printf '11.5.1\n%s\n' "$v" | sort -V -C; then
-            npm install -g npm@^11.5.1
+          if ! printf '11.15.0\n%s\n' "$v" | sort -V -C; then
+            npm install -g npm@^11.15.0
           fi
           npm --version
 
@@ -59,5 +61,7 @@ jobs:
       - name: Check
         run: npm run check
 
-      - name: Publish
-        run: npm publish --access public
+      # The trusted publisher is stage-only: this uploads the version for review,
+      # and it goes live only when the user approves it on npmjs.com with 2FA.
+      - name: Stage for approval
+        run: npm stage publish --access public
