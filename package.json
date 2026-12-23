@@ -1,6 +1,6 @@
 {
   "name": "@aidenappleby/courier",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Node/TypeScript client for Courier, appleby.cloud's transactional email API: send, sendMany, validate, retries and webhook verification",
   "license": "MIT",
   "type": "module",

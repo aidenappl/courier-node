@@ -36,7 +36,7 @@ test/openapi.json      courier-api's /v1/openapi.json (from courier-api 2fba59e)
 scripts/cjs-package.mjs  writes dist/cjs/package.json {"type":"commonjs"}
 scripts/smoke.mjs        imports and requires the built package by name
 .github/workflows/ci.yml typecheck, lint, test, build, smoke (Node 24) + runtime smoke on Node 18
-.github/workflows/release.yml  publishes to npm on a v* tag (trusted publishing, no token)
+.github/workflows/release.yml  stages on npm on a v* tag (trusted publishing, no token)
 ```
 
 ## 4. Running, building & testing
@@ -114,30 +114,37 @@ suppression for a random `@example.com` address). Never point them at production
 ## 8. Operations
 
 No deployment. CI (`.github/workflows/ci.yml`, GitHub-hosted, actions pinned to SHAs) runs on
-pull requests and pushes to `main`. `.github/workflows/release.yml` publishes to npm when a
-`v*` tag is pushed, with npm trusted publishing (OIDC: `id-token: write`, npm >= 11.5.1, no
+pull requests and pushes to `main`. `.github/workflows/release.yml` stages a release on npm when
+a `v*` tag is pushed, with npm trusted publishing (OIDC: `id-token: write`, npm >= 11.15.0, no
 token, provenance automatic). It fails unless the tag equals `v` + `package.json` `version`,
-then runs `npm ci`, `npm run check` and the publish (`--access public`). **Pushing a release
-tag is the user's call**: it is publishing.
+then runs `npm ci`, `npm run check` and `npm stage publish --access public`. The trusted
+publisher is stage-only, so nothing is public until the user approves the staged version with
+2FA. **Pushing a release tag and approving it are the user's call**: together they are
+publishing.
 
 ### Releasing
 
 1. In a PR: bump `version` in `package.json` and `src/version.ts` (a test keeps them equal),
    run `npm run check`, merge.
 2. From the merged `main`: `git tag vX.Y.Z && git push origin vX.Y.Z`. The Release workflow
-   publishes; check its run and `npm view @aidenappleby/courier version`.
-3. Write release notes on the tag: what changed, and the courier-api commit `test/openapi.json`
+   stages the version; check its run.
+3. The user approves it with 2FA: npmjs.com → the package → **Staged Packages** → Approve, or
+   `npm stage approve <stage-id>` (`npm stage list @aidenappleby/courier` shows the id; these
+   subcommands need an interactive login, not OIDC). Then check
+   `npm view @aidenappleby/courier version`.
+4. Write release notes on the tag: what changed, and the courier-api commit `test/openapi.json`
    came from.
 
-One-time setup (the user, on npmjs.com): package `@aidenappleby/courier` → Settings →
-Trusted publishing → GitHub Actions: organization or user `aidenappl`, repository
-`courier-node`, workflow filename `release.yml`, environment empty. Afterwards, publishing
-access can be set to "Require two-factor authentication and disallow tokens". Until the trusted
-publisher exists the workflow's publish step fails; nothing else is affected.
+Trusted publisher (set up 2026-12-23 on npmjs.com): package `@aidenappleby/courier` → Settings →
+Trusted Publisher → GitHub Actions: `aidenappl` / `courier-node` / `release.yml`, no
+environment, allowed actions `npm stage publish` only (npm's default since 2026-09). A new
+configuration expires unless a publish through it succeeds within 2 days; an expired one must be
+deleted and recreated. Afterwards, publishing access can be set to "Require two-factor
+authentication and disallow tokens".
 
 ## 9. Rules & guardrails
 
-- No runtime dependencies. Only `release.yml` publishes, and only from a pushed `v*` tag; no
+- No runtime dependencies. Only `release.yml` stages releases, and only from a pushed `v*` tag; no
   workflow tags, deploys or uses an npm token.
 - Never commit a real key or webhook secret, even in tests.
 - Never run the contract tests against production.
