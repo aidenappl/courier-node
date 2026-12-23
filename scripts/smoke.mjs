@@ -2,8 +2,8 @@
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 
-const esm = await import("@appleby/courier");
-const cjs = createRequire(import.meta.url)("@appleby/courier");
+const esm = await import("@aidenappleby/courier");
+const cjs = createRequire(import.meta.url)("@aidenappleby/courier");
 for (const [name, mod] of [["esm", esm], ["cjs", cjs]]) {
   assert.equal(typeof mod.Courier, "function", `${name}: Courier`);
   assert.equal(typeof mod.verifyWebhook, "function", `${name}: verifyWebhook`);
