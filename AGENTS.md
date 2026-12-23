@@ -92,7 +92,10 @@ suppression for a random `@example.com` address). Never point them at production
 - `POST /v1/send` takes `to` (Addresses: string, recipient, or a list) or `personalizations`;
   the answer lists each recipient's outcome (`queued`, `suppressed`, `shadowed`, `captured`,
   `rejected`). When every recipient is suppressed the API answers 422 `suppressed` with
-  `suppressed[]` and `batch_id`. `Idempotency-Key` replays the first answer for 24 hours.
+  `suppressed[]` and `batch_id`. `Idempotency-Key` replays a stored answer for 24 hours;
+  since courier-api APL-1097 only answers of a send that ran (202, 422 `suppressed`) or of
+  an invalid request (400, 413) are stored, so a refusal that sent nothing (403, 404, other
+  422s, 423, 429, 5xx) may be retried with the same key.
 - Errors are `{"error": {"code","message","doc", …}}` with `X-Request-Id`.
 - Webhooks (courier-api `services/webhooks.go`): every delivery has
   `Courier-Signature: t=<unix>,v1=<hex HMAC-SHA256(secret, "<t>.<body>")>`. `courier` format
