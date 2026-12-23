@@ -126,7 +126,16 @@ scripts/        cjs-package.mjs (marks dist/cjs CommonJS), smoke.mjs (loads the 
 
 ## Deployment
 
-Published to npm as `@aidenappleby/courier` by a person, never by CI: see AGENTS.md *Operations*.
+Published to npm as `@aidenappleby/courier` by `.github/workflows/release.yml` (npm trusted
+publishing, no token) when a `vX.Y.Z` tag matching `package.json` is pushed.
+
+### Releasing
+
+1. Bump `version` in `package.json` and `src/version.ts` in a PR; merge it.
+2. `git tag vX.Y.Z && git push origin vX.Y.Z` from the merged `main`.
+
+One-time setup on npmjs.com: the package's trusted publisher is GitHub Actions, `aidenappl` /
+`courier-node`, workflow `release.yml`. Details in AGENTS.md *Operations*.
 
 ## Contributing & further reading
 
