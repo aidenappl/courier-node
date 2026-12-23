@@ -49,16 +49,16 @@ npm run spec           # refresh test/openapi.json (COURIER_SPEC_URL=http://loca
 
 ### Contract tests
 
-`test/contract.test.ts` runs the client against a real courier-api. **Not in CI**: courier-api
-is private and this repo is public. Run them by hand before a release or after an API change:
+`test/contract.test.ts` runs the client against a real courier-api. **courier-api's CI runs
+them** (its `.github/workflows/contract.yml`, on every courier-api PR and push to `main`): it
+checks out this repo at `main`, starts the API under test, bootstraps an app with
+`scripts/contract/bootstrap.sh` and runs `npm ci && npm run test:contract`. This repo's own CI
+doesn't (it is public, courier-api is private). To run them by hand before a release:
 
 1. In courier-api: `dev up`, then run the API (`dev run` on 8110, or your own port and DB).
-2. With the dev admin token (`Authorization: Bearer dev-only-admin-token-…`):
-   `POST /admin/v1/orgs {"slug","name"}`, `POST /admin/v1/apps {"org","slug","name","mode":"shadow"}`
-   (shadow: nothing is delivered and the domain needn't be verified),
-   `POST /admin/v1/domains {"org","name"}`, `PUT /admin/v1/domains/{domain}/apps/{app}`,
-   `POST /admin/v1/apps/{app}/keys {"name":"contract"}` and optionally `{"name":"capture","test":true}`.
-   The key is the answer's `secret`.
+2. In courier-api, `COURIER_URL=http://localhost:8110 COURIER_ADMIN_TOKEN=<dev admin token>
+   scripts/contract/bootstrap.sh` prints the `COURIER_TEST_*` values (an org, an app in
+   shadow mode so nothing is delivered, a granted domain, a `crr_live_` and a `crr_test_` key).
 3. Run:
 
    ```sh
